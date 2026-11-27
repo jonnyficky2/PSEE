@@ -34,6 +34,57 @@ This board records implementation evidence only. Architecture documents, includi
 
 ## Priority Backlog
 
+### [TASK-0203] React Frontend Foundation
+
+- **Description:** Build an isolated React + Vite + TypeScript + Tailwind CSS frontend foundation with shadcn-style UI primitives, Lucide icons, React Context (U-02), and Amber Glow design tokens, keeping the vanilla frontend intact as fallback.
+- **Priority:** Medium
+- **Status:** IMPLEMENTED (Pending Operator Acceptance)
+- **Dependencies:** TASK-0202 (backend API foundation)
+- **Acceptance Criteria:**
+  - React app runs via Vite dev server. **Met:** HTTP 200 on `/` and `/src/main.tsx`.
+  - React production build succeeds. **Met:** `npm run build:react` → `dist/frontend-react/`.
+  - Tailwind CSS v4 active with Amber Glow tokens. **Met:** `.bg-background`, `.text-amber-glow`, `#0d1117` present in built CSS.
+  - shadcn-style primitives usable (Button, Card, Input, Badge, Spinner, Modal). **Met:** server-side render check passed.
+  - Lucide icons integrated. **Met:** `Zap`, `Layers`, `Boxes`, `Loader2`, `X` in use.
+  - React Context + native hooks only; no Zustand/Redux/Jotai. **Met:** grep of manifests empty.
+  - Vanilla frontend and backend untouched. **Met:** `git diff` on frontend vanilla files empty; `tsc` passes.
+  - 79/79 regression tests still pass. **Met:** `npm test` → 79 pass, 0 fail.
+- **Progress:** 100%
+- **Related Docs:** `frontend/react/`, `vite.config.ts`, `postcss.config.js`, `docs/project/plans/TASK-0203-IMPLEMENTATION-PLAN.md`, `docs/project/reports/TASK-0203-IMPLEMENTATION-REPORT.md`
+- **Notes:** No Project Selector, dashboard, DB, or backend API changes. Production static root unchanged (TASK-0205). Vitest not installed (not in approved stack).
+
+### [TASK-0202] Multi-Project Backend Foundation
+
+- **Description:** Implement backend multi-project support with Project Registry Service, filesystem isolation, canonical path validation, project-scoped tasks, REST API, DNS rebinding, and CSRF protection.
+- **Priority:** High
+- **Status:** DONE (Independent Verification Audit Passed)
+- **Dependencies:** TASK-0201
+- **Acceptance Criteria:**
+  - Project registration and listing implemented via REST API and service layer. **Met:** `ProjectRegistryService` and `/api/projects` endpoint.
+  - Filesystem path traversal and invalid directories rejected via canonical path validation. **Met:** verified in `test/project-registry.test.ts`.
+  - Tasks support optional `projectId` while maintaining backward compatibility for legacy tasks. **Met:** verified in `test/persistence.test.ts`.
+  - Local API security against DNS rebinding and untrusted origin CSRF added. **Met:** verified in `src/api/http-server.ts`.
+  - Independent verification audit completed and passed. **Met:** recorded in `docs/project/reports/TASK-0202-INDEPENDENT-VERIFICATION.md`.
+  - 100% of existing tests continue to pass. **Met:** 79/79 tests pass.
+- **Progress:** 100%
+- **Related Docs:** `src/services/project-registry.service.ts`, `test/project-registry.test.ts`, `docs/project/plans/TASK-0202-IMPLEMENTATION-PLAN.md`, `docs/project/reports/TASK-0202-IMPLEMENTATION-REPORT.md`, `docs/project/reports/TASK-0202-INDEPENDENT-VERIFICATION.md`
+- **Notes:** Completed without global `process.chdir()` usage or modifications to frontend UI.
+
+### [TASK-0201] Drizzle ORM Foundation
+
+- **Description:** Introduce Drizzle ORM for type-safe database queries and schema definitions alongside `better-sqlite3` while preserving existing SQLite data, deterministic DDL, and WAL configuration.
+- **Priority:** High
+- **Status:** IMPLEMENTED (Pending Operator Acceptance)
+- **Dependencies:** None
+- **Acceptance Criteria:**
+  - Drizzle schema maps all 16 existing SQLite tables without discrepancy. **Met:** `src/db/schema.ts` defines all 16 tables.
+  - Existing WAL mode and foreign key enforcement are preserved. **Met:** verified in `test/drizzle.test.ts`.
+  - Transaction rollbacks function cleanly on error. **Met:** verified in `test/drizzle.test.ts`.
+  - 100% of existing deterministic tests continue to pass. **Met:** 79/79 tests pass.
+- **Progress:** 100%
+- **Related Docs:** `src/db/schema.ts`, `src/db/client.ts`, `test/drizzle.test.ts`, `docs/project/plans/TASK-0201-IMPLEMENTATION-PLAN.md`, `docs/project/reports/TASK-0201-IMPLEMENTATION-REPORT.md`
+- **Notes:** Completed without automatic migrations or modifications to active user database. Drizzle client wraps existing `better-sqlite3` instance.
+
 ### [TASK-0014] Local deployment and frontend-backend integration
 
 - **Description:** Make the browser frontend connect to the local PSEE runtime with configurable API addressing and documented same-origin/CORS options.
@@ -194,12 +245,13 @@ This board records implementation evidence only. Architecture documents, includi
 
 - **Description:** Separate deterministic tests from opt-in environment verification for configured Ollama, 9Router, and OpenCode endpoints/binaries, with sanitized reports and explicit offline outcomes.
 - **Priority:** Medium
-- **Status:** BLOCKED
+- **Status:** DONE
 - **Dependencies:** TASK-0001, TASK-0004
 - **Acceptance Criteria:** Verification distinguishes unavailable dependencies from implementation failures and never requires credentials in source or tests.
-- **Progress:** 0%
-- **Related Docs:** `src/scripts/verify-adapters.ts`, `config/psee.config.json`, `PSEE_AGENT_DISCOVERY_AND_HEALTHCHECK.md`
-- **Notes:** Existing script is a manual spike and depends on local environment state.
+- **Progress:** 100%
+- **Related Docs:** `src/scripts/verify-adapters.ts`, `src/verification/environment.verifier.ts`, `test/environment-verifier.test.ts`, `docs/project/reports/TASK-0007-LIVE-VERIFICATION.md`
+- **Notes:** Verification script executed live on local environment. Correctly classified `opencode` CLI as HEALTHY, and offline local/gateway services (Ollama, 9Router) as UNAVAILABLE without reporting false-positive implementation errors or leaking credentials.
+
 
 ### [TASK-0008] Define deployment and operational readiness checks
 
@@ -225,7 +277,6 @@ These are implementation dependencies based on observed code boundaries, not new
 
 | Task | Reason |
 |---|---|
-| TASK-0007 | Depends on deterministic adapter behavior and environment-specific verification boundaries. |
 | TASK-0008 | Deployment target and runnable operational surface are not specified. |
 
 ## Testing and Verification Status
