@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, normalize, resolve, sep } from 'node:path';
 import type { OrchestrationRequest, OrchestrationResult, OrchestrationService } from '../orchestration/orchestration.service.js';
+import type { ProjectRegistryService } from '../services/project-registry.service.js';
 
 export interface OrchestrationHttpService {
   execute(input: OrchestrationRequest & { correlationId?: string }): Promise<OrchestrationResult>;
@@ -26,7 +27,11 @@ const CONTENT_TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function createOrchestrationHttpServer(service: OrchestrationHttpService, options: HttpServerOptions = {}) {
+export function createOrchestrationHttpServer(
+  service: OrchestrationHttpService,
+  projectRegistry: ProjectRegistryService,
+  options: HttpServerOptions = {}
+) {
   const staticRoot = options.staticRoot ? resolve(options.staticRoot) : undefined;
 
   return createServer(async (req, res) => {
@@ -34,12 +39,46 @@ export function createOrchestrationHttpServer(service: OrchestrationHttpService,
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const correlationId = req.headers['x-correlation-id']?.toString() || `corr-http-${Date.now()}`;
+
+      // 1. Basic Host/DNS Rebinding protection
+      const host = req.headers.host;
+      if (host && !host.startsWith('localhost:') && !host.startsWith('127.0.0.1:')) {
+        return sendError(res, 403, 'FORBIDDEN', 'Host header spoofing detected', correlationId);
+      }
+
+      // 2. CSRF / Origin protection for mutations
+      if (req.method === 'POST') {
+        const origin = req.headers.origin;
+        if (origin) {
+          const corsOrigin = process.env.PSEE_CORS_ORIGIN;
+          const isAllowed = origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1') || (corsOrigin && origin === corsOrigin);
+          if (!isAllowed) return sendError(res, 403, 'FORBIDDEN', 'Untrusted origin', correlationId);
+        }
+      }
+
+      // Projects API
+      if (req.method === 'GET' && url.pathname === '/api/projects') {
+        const projects = await projectRegistry.listProjects();
+        return sendJsonResponse(res, 200, projects, correlationId);
+      }
+      if (req.method === 'POST' && url.pathname === '/api/projects') {
+        const body = await readJson(req) as any;
+        try {
+          const project = await projectRegistry.registerProject(body);
+          return sendJsonResponse(res, 201, project, correlationId);
+        } catch (e) {
+          return sendError(res, 400, 'INVALID_REQUEST', e instanceof Error ? e.message : 'Invalid project registration', correlationId);
+        }
+      }
+
+      // Tasks API
       if (req.method === 'POST' && url.pathname === '/api/tasks') {
         const body = await readJson(req);
         if (!isTaskRequest(body)) return sendError(res, 400, 'INVALID_REQUEST', 'Invalid task request', correlationId);
         const task = body as Record<string, unknown>;
         const result = await service.execute({
           taskId: task.taskId as string,
+          projectId: task.projectId as string | undefined,
           title: task.title as string,
           role: task.role as any,
           instructions: task.instructions as string,
@@ -112,6 +151,7 @@ function corsHeaders(): Record<string, string> {
 }
 function sendResult(res: ServerResponse, status: number, result: OrchestrationResult, correlationId: string) { res.writeHead(status, { ...corsHeaders(), 'content-type': 'application/json', 'x-correlation-id': result.correlationId || correlationId }); res.end(JSON.stringify(result)); }
 function sendError(res: ServerResponse, status: number, code: string, message: string, correlationId: string) { res.writeHead(status, { ...corsHeaders(), 'content-type': 'application/json', 'x-correlation-id': correlationId }); res.end(JSON.stringify({ error: { code, message, correlationId }, correlationId })); }
+function sendJsonResponse(res: ServerResponse, status: number, data: unknown, correlationId: string) { res.writeHead(status, { ...corsHeaders(), 'content-type': 'application/json', 'x-correlation-id': correlationId }); res.end(JSON.stringify(data)); }
 
 export function adaptOrchestrationService(service: OrchestrationService): OrchestrationHttpService {
   return { execute: (input) => service.execute(input), cancel: (taskId) => service.cancel(taskId), getStatus: async (taskId, correlationId) => { const task = service.getTask(taskId); return task ? { taskId, executionId: '', correlationId: correlationId ?? `corr-${taskId}`, status: task.status as OrchestrationResult['status'] } : null; } };

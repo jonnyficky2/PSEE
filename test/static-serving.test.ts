@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { request } from 'node:http';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createOrchestrationHttpServer } from '../src/api/http-server.js';
+import { PseeDatabase } from '../src/db/database.js';
+import { ProjectRegistryService } from '../src/services/project-registry.service.js';
 
 const root = '.tmp/static-test';
 const service = {
@@ -10,6 +12,8 @@ const service = {
   getStatus: async () => null,
   cancel: async () => ({ taskId: 'x', executionId: 'e', correlationId: 'c', status: 'CANCELLED' as const }),
 };
+const dummyDb = new PseeDatabase({ dbPath: '.tmp/static-test-db.sqlite' });
+const projectRegistry = new ProjectRegistryService(dummyDb);
 
 async function get(port: number, path: string) {
   return new Promise<{ status: number; type?: string; body: string }>((resolve, reject) => {
@@ -29,7 +33,7 @@ test('serves safe frontend assets and preserves API routes', async () => {
   writeFileSync(`${root}/index.html`, '<main>PSEE</main>');
   writeFileSync(`${root}/app.js`, 'console.log(1)');
   writeFileSync('.tmp/private.txt', 'secret');
-  const server = createOrchestrationHttpServer(service, { staticRoot: root }).listen(0);
+  const server = createOrchestrationHttpServer(service, projectRegistry, { staticRoot: root }).listen(0);
   await new Promise<void>((resolve) => server.once('listening', () => resolve()));
   const port = (server.address() as any).port;
   try {
@@ -51,7 +55,7 @@ test('serves safe frontend assets and preserves API routes', async () => {
 test('rejects traversal and missing assets without exposing files', async () => {
   mkdirSync(root, { recursive: true });
   writeFileSync(`${root}/index.html`, 'home');
-  const server = createOrchestrationHttpServer(service, { staticRoot: root }).listen(0);
+  const server = createOrchestrationHttpServer(service, projectRegistry, { staticRoot: root }).listen(0);
   await new Promise<void>((resolve) => server.once('listening', () => resolve()));
   const port = (server.address() as any).port;
   try {

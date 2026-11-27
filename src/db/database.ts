@@ -29,6 +29,16 @@ export class PseeDatabase {
 
   private initializeSchema(): void {
     this.db.exec(`
+      -- 0. Projects Table
+      CREATE TABLE IF NOT EXISTS projects (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        canonical_path TEXT UNIQUE NOT NULL,
+        status TEXT CHECK(status IN ('ACTIVE', 'UNAVAILABLE', 'ARCHIVED')) NOT NULL DEFAULT 'ACTIVE',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
       -- 1. AI Providers
       CREATE TABLE IF NOT EXISTS ai_providers (
         id TEXT PRIMARY KEY,
@@ -154,6 +164,7 @@ export class PseeDatabase {
       -- 11. Tasks
       CREATE TABLE IF NOT EXISTS tasks (
         id TEXT PRIMARY KEY,
+        project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
         title TEXT NOT NULL,
         description_ref TEXT,
         status TEXT NOT NULL,

@@ -7,6 +7,7 @@ import { OpenCodeBridgeAdapter } from '../adapters/opencode.adapter.js';
 import { FreeFirstPolicyEngine } from '../policy/policy.engine.js';
 import { GitWorktreeManager } from '../isolation/worktree.manager.js';
 import { CheckpointEngine } from '../checkpoint/checkpoint.engine.js';
+import { ProjectRegistryService } from '../services/project-registry.service.js';
 import { createOrchestrationHttpServer, adaptOrchestrationService } from '../api/http-server.js';
 
 export interface RuntimeConfig { host: string; port: number; dbPath: string; staticRoot?: string; }
@@ -43,6 +44,7 @@ export function createPseeRuntime(env: RuntimeEnvironment = process.env, overrid
   database.rawDb.prepare(`INSERT OR IGNORE INTO ai_models (id, provider_id, model_key, display_name, status, source) VALUES (?, ?, ?, ?, ?, ?)`)
     .run('runtime-local', 'ollama', 'runtime-local', 'Runtime local model', 'QUALIFIED', 'verified');
   const modelRegistry = overrides.modelRegistry ?? new ModelRegistryService(database);
+  const projectRegistry = new ProjectRegistryService(database);
   const policy = new FreeFirstPolicyEngine();
   const worktrees = new GitWorktreeManager();
   const checkpoints = new CheckpointEngine(database);
@@ -60,7 +62,7 @@ export function createPseeRuntime(env: RuntimeEnvironment = process.env, overrid
     createWorktree: overrides.worktree ?? ((taskId) => worktrees.createWorktree(taskId)),
     saveCheckpoint: (data) => checkpoints.saveCheckpoint(data),
   });
-  const server = createOrchestrationHttpServer(adaptOrchestrationService(service), { staticRoot: config.staticRoot });
+  const server = createOrchestrationHttpServer(adaptOrchestrationService(service), projectRegistry, { staticRoot: config.staticRoot });
   let closed = false;
   return {
     config, server, database, modelRegistry,

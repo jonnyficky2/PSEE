@@ -31,7 +31,7 @@ describe('Execution persistence service', () => {
     });
 
     assert.deepStrictEqual(persistence.getTask('task-1'), {
-      id: 'task-1', title: 'Run task', status: 'QUEUED', priority: 2,
+      id: 'task-1', projectId: null, title: 'Run task', status: 'QUEUED', priority: 2,
       workspaceRef: '.psee/worktrees/task-1', createdBy: 'operator',
     });
     const columns = db.rawDb.prepare('PRAGMA table_info(tasks)').all() as Array<{ name: string }>;

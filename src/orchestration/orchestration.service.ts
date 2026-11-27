@@ -8,6 +8,7 @@ export type OrchestrationStatus = 'SUCCESS' | 'FAILED' | 'REJECTED' | 'TIMEOUT' 
 
 export interface OrchestrationRequest {
   taskId: string;
+  projectId?: string;
   title: string;
   role: AgentRole;
   instructions: string;
@@ -61,7 +62,7 @@ export class OrchestrationService {
 
     const executionId = `execution-${request.taskId}-${Date.now()}`;
     this.deps.persistence.createTask({
-      id: request.taskId, title: request.title, status: 'QUEUED', priority: 0,
+      id: request.taskId, projectId: request.projectId, title: request.title, status: 'QUEUED', priority: 0,
       workspaceRef: request.worktreePath ?? `.psee/worktrees/task-${request.taskId}`,
       createdBy: request.createdBy,
     });

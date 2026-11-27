@@ -2,6 +2,7 @@ import type { PseeDatabase } from '../db/database.js';
 
 export interface TaskRecord {
   id: string;
+  projectId?: string | null;
   title: string;
   status: string;
   priority: number;
@@ -60,14 +61,14 @@ export class ExecutionPersistenceService {
 
   createTask(task: TaskRecord): void {
     this.pseeDb.rawDb.prepare(`
-      INSERT INTO tasks (id, title, status, priority, workspace_ref, created_by)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(task.id, task.title, task.status, task.priority, task.workspaceRef, task.createdBy);
+      INSERT INTO tasks (id, project_id, title, status, priority, workspace_ref, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(task.id, task.projectId ?? null, task.title, task.status, task.priority, task.workspaceRef, task.createdBy);
   }
 
   getTask(id: string): TaskRecord | null {
     const row = this.pseeDb.rawDb.prepare(`
-      SELECT id, title, status, priority, workspace_ref AS workspaceRef, created_by AS createdBy
+      SELECT id, project_id AS projectId, title, status, priority, workspace_ref AS workspaceRef, created_by AS createdBy
       FROM tasks WHERE id = ?
     `).get(id) as TaskRecord | undefined;
     return row ?? null;
