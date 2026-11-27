@@ -17,6 +17,8 @@ export * from './orchestration/orchestration.service.js';
 export * from './api/http-server.js';
 export * from './runtime/bootstrap.js';
 export * from './runtime/cli.js';
+export * as schema from './db/schema.js';
+export * from './db/client.js';
 
 export const PSEE_VERSION = '0.1.0';
 export const PSEE_DESCRIPTION = 'Free-First Multi-Agent Orchestration Architecture';
