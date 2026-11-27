@@ -5,14 +5,16 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc && npm run build:frontend",
+    "build": "tsc && npm run build:frontend && npm run build:react",
     "build:backend": "tsc",
     "build:frontend": "tsc -p tsconfig.frontend.json",
+    "build:react": "vite build",
     "dev": "tsx watch src/index.ts",
     "dev:frontend": "tsc -p tsconfig.frontend.json --watch",
+    "dev:react": "vite",
     "start": "tsx src/runtime/cli.ts",
     "spike:adapters": "tsx src/scripts/verify-adapters.ts",
-    "test": "tsx --test test/system.test.ts test/adapters.test.ts test/persistence.test.ts test/policy-registry.test.ts test/orchestration.test.ts test/contract.test.ts test/http-api.test.ts test/bootstrap.test.ts test/cli.test.ts test/runtime-integration.test.ts test/frontend-config.test.ts test/static-serving.test.ts test/checkpoint.test.ts test/environment-verifier.test.ts"
+    "test": "tsx --test test/system.test.ts test/adapters.test.ts test/persistence.test.ts test/policy-registry.test.ts test/orchestration.test.ts test/contract.test.ts test/http-api.test.ts test/bootstrap.test.ts test/cli.test.ts test/runtime-integration.test.ts test/frontend-config.test.ts test/static-serving.test.ts test/checkpoint.test.ts test/environment-verifier.test.ts test/drizzle.test.ts"
   },
   "keywords": [
     "multi-agent",
@@ -26,13 +28,27 @@
   "author": "jofi",
   "license": "UNLICENSED",
   "dependencies": {
-    "better-sqlite3": "^13.0.3"
+    "better-sqlite3": "^13.2.0",
+    "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.82.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^24.10.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "autoprefixer": "^10.7.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "vite": "^8.4.0"
   },
   "engines": {
     "node": ">=24.0.0"
