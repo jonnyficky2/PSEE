@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0D1117;
+  --color-surface: #161B22;
+  --color-border: #252A30;
+  --color-amber-glow: #F59E0B;
+  --color-amber-yellow: #FBBF24;
+  --color-amber-orange: #FF8A24;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: #f1f5f9;
+  }
+}
