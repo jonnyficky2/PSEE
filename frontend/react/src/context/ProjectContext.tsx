@@ -11,6 +11,8 @@ interface ProjectContextType {
   activeProjectId: string | null;
   setActiveProjectId: (id: string | null) => void;
   loadProjects: () => Promise<void>;
+  isLoading: boolean;
+  error: string | null;
 }
 
 const ProjectContext = React.createContext<ProjectContextType | undefined>(undefined);
@@ -18,20 +20,29 @@ const ProjectContext = React.createContext<ProjectContextType | undefined>(undef
 export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projects, setProjects] = React.useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = React.useState<string | null>(null);
+  const [isLoading, setIsLoading] = React.useState<boolean>(false);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const loadProjects = async () => {
-    // In a real app, use existing API client here
+  const loadProjects = React.useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-        const response = await fetch('/api/projects');
-        const data = await response.json();
-        setProjects(data);
-    } catch (e) {
-        console.error("Failed to load projects", e);
+      const response = await fetch('/api/projects');
+      if (!response.ok) {
+        throw new Error(`Failed to load projects: ${response.status} ${response.statusText}`);
+      }
+      const data = await response.json();
+      setProjects(data);
+    } catch (e: any) {
+      console.error("Failed to load projects", e);
+      setError(e?.message || 'Failed to load projects');
+    } finally {
+      setIsLoading(false);
     }
-  };
+  }, []);
 
   return (
-    <ProjectContext.Provider value={{ projects, activeProjectId, setActiveProjectId, loadProjects }}>
+    <ProjectContext.Provider value={{ projects, activeProjectId, setActiveProjectId, loadProjects, isLoading, error }}>
       {children}
     </ProjectContext.Provider>
   );

@@ -5,9 +5,10 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc && npm run build:frontend && npm run build:react",
+    "build": "tsc && npm run build:frontend && npm run build:react:types && npm run build:react",
     "build:backend": "tsc",
     "build:frontend": "tsc -p tsconfig.frontend.json",
+    "build:react:types": "tsc -p tsconfig.react.json",
     "build:react": "vite build",
     "dev": "tsx watch src/index.ts",
     "dev:frontend": "tsc -p tsconfig.frontend.json --watch",
