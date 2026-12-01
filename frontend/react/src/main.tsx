@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom/client';
 import { ProjectProvider } from './context/ProjectContext';
 import { TaskProvider } from './context/TaskContext';
 import { DashboardShell } from "./components/layout/DashboardShell";
-import { ProjectOverview } from "./components/workspace/ProjectOverview";
 import './styles.css';
 
 function App() {
@@ -11,9 +10,7 @@ function App() {
     <React.StrictMode>
       <ProjectProvider>
         <TaskProvider>
-          <DashboardShell>
-            <ProjectOverview />
-          </DashboardShell>
+          <DashboardShell />
         </TaskProvider>
       </ProjectProvider>
     </React.StrictMode>
