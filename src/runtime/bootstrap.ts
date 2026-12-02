@@ -16,7 +16,7 @@ export type RuntimeEnvironment = Record<string, string | undefined>;
 export function createRuntimeConfig(env: RuntimeEnvironment = process.env): RuntimeConfig {
   const port = env.PSEE_PORT === undefined ? 3000 : Number(env.PSEE_PORT);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PSEE_PORT must be an integer between 1 and 65535');
-  const staticRoot = env.PSEE_STATIC_ROOT === undefined ? 'frontend' : env.PSEE_STATIC_ROOT.trim();
+  const staticRoot = env.PSEE_STATIC_ROOT === undefined ? 'dist/frontend-react' : env.PSEE_STATIC_ROOT.trim();
   return {
     host: env.PSEE_HOST || '127.0.0.1',
     port,
