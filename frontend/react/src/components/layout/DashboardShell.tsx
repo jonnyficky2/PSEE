@@ -3,6 +3,7 @@ import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { ProjectOverview } from "../workspace/ProjectOverview";
 import { ProjectListView } from "../workspace/ProjectListView";
+import { TaskInspector } from "../workspace/TaskInspector";
 
 export type DashboardTab = 'overview' | 'projects' | 'tasks';
 
@@ -16,7 +17,7 @@ export function DashboardShell() {
       case 'projects':
         return <ProjectListView />;
       case 'tasks':
-        return <div className="p-6 text-slate-400">Task Inspector (Coming Soon in Phase 3)</div>;
+        return <TaskInspector />;
       default:
         return <ProjectOverview />;
     }
