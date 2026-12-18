@@ -74,6 +74,17 @@ export class ExecutionPersistenceService {
     return row ?? null;
   }
 
+  listTasks(filters: { status?: string; projectId?: string; limit?: number } = {}): TaskRecord[] {
+    const where: string[] = [];
+    const args: unknown[] = [];
+    if (filters.status) { where.push('status = ?'); args.push(filters.status); }
+    if (filters.projectId) { where.push('project_id = ?'); args.push(filters.projectId); }
+    const limit = Number.isInteger(filters.limit) && (filters.limit as number) > 0 ? Math.min(filters.limit as number, 200) : 50;
+    const sql = `SELECT id, project_id AS projectId, title, status, priority, workspace_ref AS workspaceRef, created_by AS createdBy
+      FROM tasks ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT ?`;
+    return this.pseeDb.rawDb.prepare(sql).all(...args, limit) as TaskRecord[];
+  }
+
   startExecution(execution: ExecutionRecord): void {
     this.pseeDb.rawDb.prepare(`
       INSERT INTO agent_executions (

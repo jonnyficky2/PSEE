@@ -22,3 +22,4 @@ export * from './db/client.js';
 
 export const PSEE_VERSION = '0.1.0';
 export const PSEE_DESCRIPTION = 'Free-First Multi-Agent Orchestration Architecture';
+export { PseeMcpServer, startMcpStdioServer } from './mcp/server.js';

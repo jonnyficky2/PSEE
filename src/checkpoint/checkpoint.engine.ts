@@ -61,6 +61,10 @@ export class CheckpointEngine {
   }
 
   getLatestCheckpoint(taskId: string): CheckpointData | null {
+    return this.listCheckpoints(taskId, 1)[0] ?? null;
+  }
+
+  listCheckpoints(taskId: string, limit = 20): CheckpointData[] {
     const db = this.pseeDb.rawDb;
     const stmt = db.prepare(`
       SELECT task_id as taskId, execution_id as executionId, checkpoint_number as checkpointNumber,
@@ -71,27 +75,15 @@ export class CheckpointEngine {
       FROM task_checkpoints
       WHERE task_id = ?
       ORDER BY checkpoint_number DESC
-      LIMIT 1
+      LIMIT ?
     `);
-
-    const row = stmt.get(taskId) as {
-      taskId: string;
-      executionId: string | null;
-      checkpointNumber: number;
-      workspaceRef: string;
-      gitBranch: string;
-      gitCommitSha: string;
-      dirtyWorktreeSummary: string | null;
-      completedSteps: string | null;
-      pendingSteps: string | null;
-      changedFiles: string | null;
-      testSummary: string | null;
-      artifactRefs: string | null;
-    } | undefined;
-
-    if (!row) return null;
-
-    return {
+    const rows = stmt.all(taskId, limit) as Array<{
+      taskId: string; executionId: string | null; checkpointNumber: number; workspaceRef: string;
+      gitBranch: string; gitCommitSha: string; dirtyWorktreeSummary: string | null;
+      completedSteps: string | null; pendingSteps: string | null; changedFiles: string | null;
+      testSummary: string | null; artifactRefs: string | null;
+    }>;
+    return rows.map((row) => ({
       taskId: row.taskId,
       executionId: row.executionId,
       checkpointNumber: row.checkpointNumber,
@@ -104,6 +96,6 @@ export class CheckpointEngine {
       changedFiles: row.changedFiles ? JSON.parse(row.changedFiles) : undefined,
       testSummary: row.testSummary ? JSON.parse(row.testSummary) : undefined,
       artifactRefs: row.artifactRefs ? JSON.parse(row.artifactRefs) : undefined,
-    };
+    }));
   }
 }
