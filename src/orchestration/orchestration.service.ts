@@ -132,7 +132,9 @@ export class OrchestrationService {
       this.activeRuns.delete(request.taskId);
       this.deps.persistence.updateExecutionStatus(executionId, 'FAILED', 'ADAPTER_EXCEPTION');
       this.deps.persistence.updateTaskStatus(request.taskId, 'FAILED');
-      return this.failure(request.taskId, executionId, correlationId, 'ADAPTER_EXCEPTION', error);
+      const result = this.failure(request.taskId, executionId, correlationId, 'ADAPTER_EXCEPTION', error);
+      if (request.idempotencyKey) this.idempotentResults.set(request.idempotencyKey, result);
+      return result;
     }
     this.activeRuns.delete(request.taskId);
     if (run.cancelled) {

@@ -121,6 +121,25 @@ describe('Orchestration service', () => {
     assert.equal(executions, 1);
   });
 
+  test('caches the ADAPTER_EXCEPTION result for idempotent replay after a spawn error', async () => {
+    const adapter: AgentAdapter = {
+      id: 'fake-agent', name: 'Fake', version: '1',
+      isAvailable: async () => true, healthCheck: async () => ({ healthy: true, details: 'ok' }),
+      executeTask: async () => { throw new Error('spawn exploded'); },
+      abortTask: async () => {},
+    };
+    const service = new OrchestrationService({ persistence, adapter,
+      selectRoute: () => ({ providerId: 'local', modelId: 'model-1', tier: 'TIER_0_LOCAL', reason: 'test' }),
+      createWorktree: async () => ({ worktreePath: '/tmp/task-idem-err', branchName: 'task/task-idem-err', baseSha: 'base' }), saveCheckpoint: () => {},
+    });
+    const request = { taskId: 'task-idem-err', title: 'Idempotent Error', role: 'coder' as const, instructions: 'run', availableLocalModels: ['model-1'], availableGatewayModels: [], createdBy: 'test', idempotencyKey: 'key-err-1' };
+    const first = await service.execute(request);
+    assert.equal(first.status, 'FAILED');
+    assert.equal(first.error?.code, 'ADAPTER_EXCEPTION');
+    const second = await service.execute(request);
+    assert.deepStrictEqual(second, first);
+  });
+
   test('cancels a running task safely and prevents checkpoint creation', async () => {
     let releaseExecution: (() => void) | undefined;
     let abortedRun = '';
