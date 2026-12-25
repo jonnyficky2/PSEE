@@ -99,7 +99,15 @@ export class OrchestrationService {
       return result;
     }
 
-    const worktree = await this.deps.createWorktree(request.taskId);
+    let worktree;
+    try {
+      worktree = await this.deps.createWorktree(request.taskId);
+    } catch (error) {
+      this.deps.persistence.updateTaskStatus(request.taskId, 'FAILED');
+      const result = this.failure(request.taskId, executionId, correlationId, 'WORKTREE_ERROR', error);
+      if (request.idempotencyKey) this.idempotentResults.set(request.idempotencyKey, result);
+      return result;
+    }
     this.deps.persistence.startExecution({
       id: executionId, taskId: request.taskId, agentId: this.deps.adapter.id,
       runNumber: 1, status: 'RUNNING', selectedModelId: route.modelId, correlationId,

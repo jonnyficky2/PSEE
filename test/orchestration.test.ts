@@ -85,6 +85,23 @@ describe('Orchestration service', () => {
     assert.equal(invoked, false);
   });
 
+  test('returns a worktree error and marks the task FAILED when createWorktree throws', async () => {
+    let invoked = false;
+    const adapter: AgentAdapter = { executeTask: async () => { invoked = true; throw new Error('unexpected'); } } as AgentAdapter;
+    const service = new OrchestrationService({
+      persistence, adapter,
+      selectRoute: () => ({ providerId: 'local', modelId: 'model-1', tier: 'TIER_0_LOCAL', reason: 'test' }),
+      createWorktree: async () => { throw new Error('git worktree add failed'); },
+      saveCheckpoint: () => {},
+    });
+    const result = await service.execute({ taskId: 'task-wt', title: 'Worktree fail', role: 'coder', instructions: 'run',
+      availableLocalModels: ['model-1'], availableGatewayModels: [], createdBy: 'test' });
+    assert.equal(result.status, 'FAILED');
+    assert.equal(result.error?.code, 'WORKTREE_ERROR');
+    assert.equal(invoked, false);
+    assert.equal(db.rawDb.prepare('SELECT status FROM tasks WHERE id = ?').get('task-wt').status, 'FAILED');
+  });
+
   test('returns the same result for a duplicate idempotency key', async () => {
     let executions = 0;
     const adapter: AgentAdapter = {
