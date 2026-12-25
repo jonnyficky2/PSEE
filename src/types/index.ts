@@ -44,6 +44,8 @@ export interface TaskExecutionContext {
   timeoutMs: number;
   environmentVariables?: Record<string, string>;
   allowNetwork: boolean;
+  modelId?: string;
+  providerId?: string;
 }
 
 export interface TaskExecutionResult {

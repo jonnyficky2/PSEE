@@ -22,15 +22,15 @@ export class FreeFirstPolicyEngine {
   selectRoute(request: RouteRequest): RouteSelection {
     const sensitivity = request.dataSensitivity || 'INTERNAL';
 
-    // Rule 1: SECRET data must NEVER leave the local machine
-    if (sensitivity === 'SECRET') {
+    // Rule 1: SECRET and CONFIDENTIAL data must NEVER leave the local machine
+    if (sensitivity === 'SECRET' || sensitivity === 'CONFIDENTIAL') {
       const localCodeModel = request.availableLocalModels.find((m) =>
         m.includes('coder') || m.includes('qwen')
       ) || request.availableLocalModels[0];
 
       if (!localCodeModel) {
         throw new Error(
-          'SECURITY VIOLATION: Task contains SECRET data but no local Ollama models are available.'
+          `SECURITY VIOLATION: Task contains ${sensitivity} data but no local Ollama models are available.`
         );
       }
 
@@ -38,7 +38,7 @@ export class FreeFirstPolicyEngine {
         providerId: 'ollama',
         modelId: localCodeModel,
         tier: 'TIER_0_LOCAL',
-        reason: 'Strict data privacy policy: SECRET data is routed exclusively to local inference.',
+        reason: 'Strict data privacy policy: restricted data is routed exclusively to local inference.',
       };
     }
 

@@ -56,6 +56,12 @@ export interface AuditEventRecord {
   metadata?: Record<string, unknown>;
 }
 
+export interface ModelSelectionRecord {
+  modelId: string;
+  providerId: string;
+  isLocal: boolean;
+}
+
 export class ExecutionPersistenceService {
   constructor(private readonly pseeDb: PseeDatabase) {}
 
@@ -72,6 +78,20 @@ export class ExecutionPersistenceService {
       FROM tasks WHERE id = ?
     `).get(id) as TaskRecord | undefined;
     return row ?? null;
+  }
+
+  getLastModelSelection(taskId: string): ModelSelectionRecord | null {
+    const row = this.pseeDb.rawDb.prepare(`
+      SELECT m.model_key AS modelId, p.provider_type AS providerType
+      FROM agent_executions e
+      JOIN ai_models m ON m.id = e.selected_model_id
+      JOIN ai_providers p ON p.id = m.provider_id
+      WHERE e.task_id = ?
+      ORDER BY e.run_number DESC, e.started_at DESC
+      LIMIT 1
+    `).get(taskId) as { modelId: string; providerType: string } | undefined;
+    if (!row) return null;
+    return { modelId: row.modelId, providerId: row.providerType === 'local' ? 'ollama' : '9router', isLocal: row.providerType === 'local' };
   }
 
   listTasks(filters: { status?: string; projectId?: string; limit?: number } = {}): TaskRecord[] {

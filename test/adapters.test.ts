@@ -232,7 +232,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: path });
     const result = await adapter.executeTask({
       taskId: 'task-1', runId: 'run-timeout', role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 10, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 10, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
     });
     assert.strictEqual(result.status, 'TIMEOUT');
   });
@@ -247,7 +247,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
       instructions: 'test',
       contextFiles: [],
       timeoutMs: 5000,
-      allowNetwork: false,
+      allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
     });
     assert.strictEqual(result.status, 'SUCCESS');
     assert.strictEqual(result.exitCode, 0);
@@ -262,7 +262,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
       instructions: 'test',
       contextFiles: [],
       timeoutMs: 5000,
-      allowNetwork: false,
+      allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
     });
     assert.strictEqual(failed.status, 'FAILED');
     assert.strictEqual(failed.exitCode, 2);
@@ -316,7 +316,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: path });
     const result = await adapter.executeTask({
       taskId: 'task-1', runId: 'run-redact', role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
     });
     
     assert(!result.stdout.includes('secret-123'));
@@ -330,7 +330,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: '/non/existent/path/opencode' });
     const result = await adapter.executeTask({
       taskId: 'task-1', runId: 'run-error', role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
     });
     assert.strictEqual(result.status, 'FAILED');
     assert.strictEqual(result.exitCode, -1);
@@ -344,7 +344,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: fixture.path });
     const promise = adapter.executeTask({
       taskId: 'task-1', runId, role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 60000, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 60000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
       environmentVariables: resistantEnv(fixture.ready, fixture.term),
     });
     trackChild(adapter, runId);
@@ -391,7 +391,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: sigtermExitFixture() });
     const promise = adapter.executeTask({
       taskId: 'task-1', runId, role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 60000, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 60000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
     });
     trackChild(adapter, runId);
 
@@ -418,7 +418,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: sigtermExitFixture() });
     const promise = adapter.executeTask({
       taskId: 'task-1', runId, role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 60000, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 60000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
     });
     trackChild(adapter, runId);
 
@@ -444,7 +444,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     try {
       const result = await withDeadline(adapter.executeTask({
         taskId: 'task-1', runId, role: 'coder', worktreePath: process.cwd(),
-        instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false,
+        instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
       }), 3000, 'spawn error settlement');
       assert.strictEqual(result.status, 'FAILED');
       assert.strictEqual(result.exitCode, -1);
@@ -467,7 +467,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: fixture.path });
     const promise = adapter.executeTask({
       taskId: 'task-1', runId, role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 1000, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 1000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
       environmentVariables: resistantEnv(fixture.ready, fixture.term),
     });
     trackChild(adapter, runId);
@@ -498,7 +498,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: fixture.path });
     const promise = adapter.executeTask({
       taskId: 'task-1', runId, role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 1000, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 1000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
       environmentVariables: resistantEnv(fixture.ready, fixture.term),
     });
     trackChild(adapter, runId);
@@ -527,7 +527,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     try {
       const result = await adapter.executeTask({
         taskId: 'task-1', runId, role: 'coder', worktreePath: process.cwd(),
-        instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false,
+        instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
       });
       assert.strictEqual(result.status, 'SUCCESS');
       await adapter.abortTask(runId);
@@ -546,7 +546,7 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
     const adapter = new OpenCodeBridgeAdapter({ binaryPath: fixture.path });
     const promise = adapter.executeTask({
       taskId: 'task-1', runId, role: 'coder', worktreePath: process.cwd(),
-      instructions: 'test', contextFiles: [], timeoutMs: 60000, allowNetwork: false,
+      instructions: 'test', contextFiles: [], timeoutMs: 60000, allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
       environmentVariables: resistantEnv(fixture.ready, fixture.term),
     });
     trackChild(adapter, runId);
@@ -564,5 +564,53 @@ describe('Provider adapter contracts', { concurrency: false }, () => {
       hardKill(adapter, runId);
       restoreKill();
     }
+  });
+});
+
+describe('OpenCodeBridgeAdapter model and network isolation', () => {
+  test('uses the routed local model and strips gateway credentials from child env', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'psee-adapter-isolation-'));
+    const bin = join(dir, 'fake-opencode');
+    writeFileSync(bin, '#!/bin/sh\nprintf \'ARGS: %s\\n\' "$*"\necho "ENV_KEY: ${PSEE_9ROUTER_API_KEY:-unset}"\necho "OPENAI_BASE_URL: ${OPENAI_BASE_URL:-unset}"\n');
+    chmodSync(bin, 0o755);
+    const previousKey = process.env.PSEE_9ROUTER_API_KEY;
+    process.env.PSEE_9ROUTER_API_KEY = 'secret-router-key';
+    try {
+      const adapter = new OpenCodeBridgeAdapter({ binaryPath: bin });
+      const result = await adapter.executeTask({
+        taskId: 'task-1', runId: 'run-1', role: 'coder', worktreePath: process.cwd(),
+        instructions: 'SECRET TASK DATA', contextFiles: [], timeoutMs: 5000,
+        allowNetwork: false, modelId: 'qwen2.5-coder:7b', providerId: 'ollama',
+      });
+      assert.equal(result.status, 'SUCCESS');
+      assert.match(result.stdout, /ARGS: run --standalone --model ollama\/qwen2.5-coder:7b SECRET TASK DATA/);
+      assert.match(result.stdout, /ENV_KEY: unset/);
+      assert.match(result.stdout, /OPENAI_BASE_URL: http:\/\/127\.0\.0\.1:11434\/v1/);
+    } finally {
+      if (previousKey === undefined) delete process.env.PSEE_9ROUTER_API_KEY;
+      else process.env.PSEE_9ROUTER_API_KEY = previousKey;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('refuses a non-local model when allowNetwork is false', async () => {
+    const adapter = new OpenCodeBridgeAdapter({ binaryPath: '/nonexistent/opencode' });
+    const result = await adapter.executeTask({
+      taskId: 'task-1', runId: 'run-1', role: 'coder', worktreePath: process.cwd(),
+      instructions: 'test', contextFiles: [], timeoutMs: 5000,
+      allowNetwork: false, modelId: 'ag/gemini-3.8-flash-low', providerId: '9router',
+    });
+    assert.equal(result.status, 'FAILED');
+    assert.match(result.stderr, /SECURITY VIOLATION/);
+  });
+
+  test('falls back to the default cloud model and rejects it under allowNetwork: false', async () => {
+    const adapter = new OpenCodeBridgeAdapter({ binaryPath: '/nonexistent/opencode' });
+    const result = await adapter.executeTask({
+      taskId: 'task-1', runId: 'run-1', role: 'coder', worktreePath: process.cwd(),
+      instructions: 'test', contextFiles: [], timeoutMs: 5000, allowNetwork: false,
+    });
+    assert.equal(result.status, 'FAILED');
+    assert.match(result.stderr, /SECURITY VIOLATION/);
   });
 });

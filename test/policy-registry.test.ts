@@ -14,6 +14,24 @@ describe('Policy and registry edge cases', () => {
     }), /SECURITY VIOLATION/);
   });
 
+  test('rejects CONFIDENTIAL routing when no local model is available', () => {
+    const policy = new FreeFirstPolicyEngine();
+    assert.throws(() => policy.selectRoute({
+      taskId: 'conf-1', role: 'coder', dataSensitivity: 'CONFIDENTIAL',
+      availableLocalModels: [], availableGatewayModels: ['ag/cloud-model'],
+    }), /SECURITY VIOLATION/);
+  });
+
+  test('routes CONFIDENTIAL to a local model only', () => {
+    const policy = new FreeFirstPolicyEngine();
+    const route = policy.selectRoute({
+      taskId: 'conf-2', role: 'planner', dataSensitivity: 'CONFIDENTIAL',
+      availableLocalModels: ['qwen2.5-coder:7b'], availableGatewayModels: ['ag/gemini-3.8-flash-low'],
+    });
+    assert.equal(route.tier, 'TIER_0_LOCAL');
+    assert.equal(route.modelId, 'qwen2.5-coder:7b');
+  });
+
   test('falls back to local models when no gateway models are available', () => {
     const policy = new FreeFirstPolicyEngine();
     const route = policy.selectRoute({

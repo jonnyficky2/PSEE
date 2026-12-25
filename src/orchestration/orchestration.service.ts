@@ -115,6 +115,7 @@ export class OrchestrationService {
       taskId: request.taskId, runId: executionId, role: request.role,
       worktreePath: worktree.worktreePath, instructions: request.instructions,
       contextFiles: [], timeoutMs: request.timeoutMs ?? 120000, allowNetwork: route.tier !== 'TIER_0_LOCAL',
+      modelId: route.modelId, providerId: route.providerId,
     };
     let execution;
     try {
@@ -195,13 +196,16 @@ export class OrchestrationService {
     const run = { executionId, cancelled: false };
     this.activeRuns.set(taskId, run);
 
+    const lastSelection = this.deps.persistence.getLastModelSelection(taskId);
     const context: TaskExecutionContext = {
       taskId, runId: executionId, role: 'coder',
       worktreePath: checkpoint.workspaceRef,
       instructions: `Resume task execution from checkpoint ${checkpoint.checkpointNumber}`,
       contextFiles: checkpoint.changedFiles ?? [],
       timeoutMs: 120000,
-      allowNetwork: true,
+      allowNetwork: lastSelection ? !lastSelection.isLocal : false,
+      modelId: lastSelection?.modelId,
+      providerId: lastSelection?.providerId,
     };
 
     let execution;

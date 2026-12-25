@@ -49,11 +49,7 @@ export function createOrchestrationHttpServer(
       // 2. CSRF / Origin protection for mutations
       if (req.method === 'POST') {
         const origin = req.headers.origin;
-        if (origin) {
-          const corsOrigin = process.env.PSEE_CORS_ORIGIN;
-          const isAllowed = origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1') || (corsOrigin && origin === corsOrigin);
-          if (!isAllowed) return sendError(res, 403, 'FORBIDDEN', 'Untrusted origin', correlationId);
-        }
+        if (origin && !isAllowedOrigin(origin, req.headers.host)) return sendError(res, 403, 'FORBIDDEN', 'Untrusted origin', correlationId);
       }
 
       // Projects API
@@ -129,6 +125,21 @@ async function serveStatic(res: ServerResponse, staticRoot: string, pathname: st
     stream.pipe(res);
   });
   return true;
+}
+
+function isAllowedOrigin(origin: string, host: string | string[] | undefined): boolean {
+  const corsOrigin = process.env.PSEE_CORS_ORIGIN;
+  if (corsOrigin && origin === corsOrigin) return true;
+  if (!host || typeof host !== 'string') return false;
+  let url: URL;
+  try {
+    url = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+  if (url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') return false;
+  return url.origin === `http://${host}`;
 }
 
 function readJson(req: IncomingMessage): Promise<unknown> { return new Promise((resolve, reject) => { let data = ''; req.on('data', (chunk) => { data += chunk; if (data.length > 1_000_000) reject(new Error('Request body too large')); }); req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { reject(new Error('Malformed JSON')); } }); req.on('error', reject); }); }

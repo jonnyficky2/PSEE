@@ -66,3 +66,25 @@ describe('orchestration HTTP API', () => {
     assert.equal(without.headers['access-control-allow-origin'], undefined);
   });
 });
+
+test('rejects lookalike Origin hostnames (CSRF bypass)', async () => {
+  const service: OrchestrationHttpService = {
+    execute: async () => ({ taskId: 'x', executionId: 'e', correlationId: 'c', status: 'SUCCESS' }),
+    getStatus: async () => null,
+    cancel: async () => ({ taskId: 'x', executionId: '', correlationId: 'c', status: 'CANCELLED' }),
+  };
+  const server = createOrchestrationHttpServer(service).listen(0);
+  await new Promise<void>((r) => server.once('listening', () => r()));
+  const port = (server.address() as any).port;
+  const send = (origin: string) => new Promise<any>((resolve) => {
+    const req = request({ port, method: 'POST', path: '/api/tasks', headers: { 'content-type': 'application/json', host: `localhost:${port}`, origin } }, (res) => {
+      let d = ''; res.on('data', (c) => d += c); res.on('end', () => resolve({ status: res.statusCode }));
+    });
+    req.end('{}');
+  });
+  assert.equal((await send('http://localhost.evil.com')).status, 403);
+  assert.equal((await send('http://127.0.0.1.evil.com')).status, 403);
+  assert.equal((await send('http://localhost:evil.com')).status, 403);
+  assert.notEqual((await send(`http://localhost:${port}`)).status, 403);
+  server.close();
+});

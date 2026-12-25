@@ -37,11 +37,13 @@ describe('Orchestration service', () => {
 
   test('executes a task with policy, persistence, worktree, and checkpoint handoff', async () => {
     const calls: string[] = [];
+    let capturedContext: any = null;
     const adapter: AgentAdapter = {
       id: 'fake-agent', name: 'Fake', version: '1',
       isAvailable: async () => true,
       healthCheck: async () => ({ healthy: true, details: 'ok' }),
       executeTask: async (context: TaskExecutionContext): Promise<TaskExecutionResult> => {
+        capturedContext = context;
         calls.push(`execute:${context.runId}:${context.worktreePath}`);
         return { taskId: context.taskId, runId: context.runId, status: 'SUCCESS', exitCode: 0,
           modifiedFiles: ['src/example.ts'], stdout: 'ok', stderr: '', sanitizedSummary: 'done', durationMs: 1 };
@@ -61,6 +63,9 @@ describe('Orchestration service', () => {
     assert.equal(result.status, 'SUCCESS');
     assert.equal(result.correlationId.length > 0, true);
     assert.equal(result.executionId.length > 0, true);
+    assert.equal(capturedContext.modelId, 'model-1');
+    assert.equal(capturedContext.providerId, 'local');
+    assert.equal(capturedContext.allowNetwork, false);
     assert.deepStrictEqual(calls.map((call) => call.split(':')[0]), ['execute', 'checkpoint']);
     assert.equal(db.rawDb.prepare('SELECT status FROM tasks WHERE id = ?').get('task-1').status, 'DONE');
     assert.equal(db.rawDb.prepare('SELECT status FROM agent_executions WHERE id = ?').get(result.executionId).status, 'SUCCESS');
@@ -328,6 +333,47 @@ describe('Orchestration service', () => {
     assert.equal(resumedContext.worktreePath, '/tmp/worktree-1');
     assert.equal(savedCp.checkpointNumber, 2);
     assert.equal(persistence.getTask('task-resume')?.status, 'DONE');
+  });
+
+  test('resume reuses the original routing model and local-only constraint', async () => {
+    let resumedContext: any = null;
+    const adapter: AgentAdapter = {
+      id: 'fake-agent', name: 'Fake', version: '1',
+      isAvailable: async () => true,
+      healthCheck: async () => ({ healthy: true, details: 'ok' }),
+      executeTask: async (context) => {
+        resumedContext = context;
+        return { taskId: context.taskId, runId: context.runId, status: 'SUCCESS', exitCode: 0, modifiedFiles: [], stdout: '', stderr: '', sanitizedSummary: 'resumed', durationMs: 1 };
+      },
+      abortTask: async () => {},
+    };
+    const checkpointEngine = {
+      getLatestCheckpoint: (taskId: string) => ({
+        taskId, checkpointNumber: 1, workspaceRef: '/tmp/worktree-1',
+        gitBranch: 'task/1', gitCommitSha: 'sha1', completedSteps: ['execute'],
+      }),
+    };
+    const service = new OrchestrationService({
+      persistence, adapter, checkpointEngine: checkpointEngine as any,
+      selectRoute: () => ({ providerId: 'ollama', modelId: 'model-1', tier: 'TIER_0_LOCAL', reason: 'ok' }),
+      createWorktree: async () => ({ worktreePath: '/tmp', branchName: 'b', baseSha: 's' }),
+      saveCheckpoint: () => {},
+    });
+
+    persistence.createTask({
+      id: 'task-resume-model', title: 'Resume model', status: 'FAILED', priority: 0,
+      workspaceRef: '/tmp/worktree-1', createdBy: 'test',
+    });
+    persistence.startExecution({
+      id: 'exec-1', taskId: 'task-resume-model', agentId: 'fake-agent', runNumber: 1,
+      status: 'SUCCESS', selectedModelId: 'model-1', correlationId: 'c',
+    });
+
+    const result = await service.resume('task-resume-model');
+    assert.equal(result.status, 'SUCCESS');
+    assert.equal(resumedContext.modelId, 'model-1');
+    assert.equal(resumedContext.providerId, 'ollama');
+    assert.equal(resumedContext.allowNetwork, false);
   });
 
   test('resume fails if task or checkpoint does not exist or task is running', async () => {

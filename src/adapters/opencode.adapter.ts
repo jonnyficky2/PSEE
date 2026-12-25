@@ -65,19 +65,46 @@ export class OpenCodeBridgeAdapter implements AgentAdapter {
     let escalating = false;
     let escalationTimer: ReturnType<typeof setTimeout> | undefined;
 
+    const modelId = context.modelId ?? this.defaultModel;
+    const isLocal = context.providerId === 'ollama' || context.providerId === 'local' || modelId.startsWith('ollama/');
+    if (!context.allowNetwork && !isLocal) {
+      return Promise.resolve({
+        taskId: context.taskId,
+        runId: context.runId,
+        status: 'FAILED',
+        exitCode: -1,
+        modifiedFiles: [],
+        stdout: '',
+        stderr: 'SECURITY VIOLATION: task requires local-only execution but the selected model is not local',
+        sanitizedSummary: 'SECURITY VIOLATION: task requires local-only execution but the selected model is not local',
+        durationMs: 0,
+      });
+    }
+
+    let modelArg = modelId;
+    if (!modelArg.includes('/')) {
+      modelArg = isLocal ? `ollama/${modelId}` : `9router/${modelId}`;
+    }
+
     const args = [
       'run',
       '--standalone',
       '--model',
-      this.defaultModel,
+      modelArg,
       context.instructions,
     ];
 
     return new Promise<TaskExecutionResult>((resolve) => {
-      const env = {
-        ...process.env,
-        ...(context.environmentVariables || {}),
-      };
+      let env: NodeJS.ProcessEnv = { ...process.env, ...(context.environmentVariables || {}) };
+      if (!context.allowNetwork) {
+        for (const key of Object.keys(env)) {
+          if (/(API_KEY|ACCESS_TOKEN|SECRET|CREDENTIAL|PSEE_9ROUTER|OPENAI_BASE_URL)/i.test(key)) delete env[key];
+        }
+        if (isLocal) {
+          env.OPENAI_BASE_URL = 'http://127.0.0.1:11434/v1';
+          env.OPENAI_API_KEY = 'ollama';
+        }
+      }
 
       const child = spawn(this.binaryPath, args, {
         cwd: context.worktreePath,
