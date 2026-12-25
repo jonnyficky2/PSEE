@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync, realpathSync } from 'node:fs';
 import { extname, normalize, resolve, sep } from 'node:path';
 import type { OrchestrationRequest, OrchestrationResult, OrchestrationService } from '../orchestration/orchestration.service.js';
 import type { ProjectRegistryService } from '../services/project-registry.service.js';
@@ -115,6 +115,19 @@ async function serveStatic(res: ServerResponse, staticRoot: string, pathname: st
     return true;
   }
   if (!existsSync(candidate) || !statSync(candidate).isFile()) return false;
+  let realCandidate: string;
+  try {
+    realCandidate = realpathSync(candidate);
+  } catch {
+    return false;
+  }
+  const realRoot = realpathSync(staticRoot);
+  const realRootWithSep = realRoot.endsWith(sep) ? realRoot : `${realRoot}${sep}`;
+  if (!realCandidate.startsWith(realRootWithSep)) {
+    res.writeHead(404, { ...corsHeaders(), 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+    return true;
+  }
   const type = CONTENT_TYPES[extname(candidate).toLowerCase()] ?? 'application/octet-stream';
   res.writeHead(200, { ...corsHeaders(), 'content-type': type });
   if (headOnly) { res.end(); return true; }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createOrchestrationHttpServer } from '../src/api/http-server.js';
 import { PseeDatabase } from '../src/db/database.js';
 import { ProjectRegistryService } from '../src/services/project-registry.service.js';
@@ -47,6 +47,25 @@ test('serves safe frontend assets and preserves API routes', async () => {
     assert.equal(api.status, 404);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
+    rmSync(root, { recursive: true, force: true });
+    rmSync('.tmp/private.txt', { force: true });
+  }
+});
+
+test('rejects static assets that are symlinks pointing outside the static root', async () => {
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+  writeFileSync(`${root}/index.html`, 'home');
+  writeFileSync('.tmp/private.txt', 'secret');
+  symlinkSync('../private.txt', `${root}/leak2.txt`);
+  const server = createOrchestrationHttpServer(service, projectRegistry, { staticRoot: root }).listen(0);
+  await new Promise<void>((r) => server.once('listening', () => r()));
+  const port = (server.address() as any).port;
+  try {
+    assert.equal((await get(port, '/leak2.txt')).status, 404);
+    assert.equal((await get(port, '/index.html')).status, 200);
+  } finally {
+    await new Promise<void>((r) => server.close(() => r()));
     rmSync(root, { recursive: true, force: true });
     rmSync('.tmp/private.txt', { force: true });
   }
